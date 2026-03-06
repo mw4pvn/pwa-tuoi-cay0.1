@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Smart Garden</title>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+background:#f2f2f2;
+}
+
+.box{
+background:white;
+padding:20px;
+margin:20px auto;
+width:320px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+button{
+padding:10px 20px;
+margin:5px;
+font-size:16px;
+}
+
+input{
+padding:8px;
+width:80px;
+}
+
+h2{
+color:#2e7d32;
+}
+
+.status{
+font-size:18px;
+margin:5px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>🌱 Smart Garden</h2>
+
+<div class="box">
+
+<h3>Settings</h3>
+
+Threshold
+<br>
+<input id="thr" type="number">
+<button onclick="setThr()">SET</button>
+
+<br><br>
+
+Water Time (sec)
+<br>
+<input id="time" type="number">
+<button onclick="setTime()">SET</button>
+
+</div>
+
+<div class="box">
+
+<h3>Mode</h3>
+
+<button onclick="auto()">AUTO</button>
+<button onclick="manual()">MANUAL</button>
+
+</div>
+
+<div class="box">
+
+<h3>Pump Control</h3>
+
+<button onclick="pumpOn()">PUMP ON</button>
+<button onclick="pumpOff()">PUMP OFF</button>
+
+</div>
+
+<div class="box">
+
+<h3>Status</h3>
+
+<div class="status">
+Soil: <span id="soil">0</span> %
+</div>
+
+<div class="status">
+Rain: <span id="rain">DRY ☀️</span>
+</div>
+
+<div class="status">
+Pump: <span id="pump">OFF</span>
+</div>
+
+<div class="status">
+Mode: <span id="mode">AUTO</span>
+</div>
+
+<div class="status">
+MQTT: <span id="mqtt">Disconnected</span>
+</div>
+
+</div>
+
+<script>
+
+const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt")
+
+client.on("connect",()=>{
+
+document.getElementById("mqtt").innerHTML="Connected"
+
+client.subscribe("garden/#")
+
+})
+
+client.on("message",(topic,msg)=>{
+
+msg = msg.toString()
+
+if(topic=="garden/soil"){
+document.getElementById("soil").innerHTML=msg
+}
+
+if(topic=="garden/rain"){
+document.getElementById("rain").innerHTML =
+msg=="1" ? "RAIN 🌧️" : "DRY ☀️"
+}
+
+if(topic=="garden/pump"){
+document.getElementById("pump").innerHTML =
+msg=="1" ? "ON 💧" : "OFF"
+}
+
+if(topic=="garden/mode"){
+document.getElementById("mode").innerHTML = msg
+}
+
+})
+
+function setThr(){
+
+let v=document.getElementById("thr").value
+client.publish("garden/threshold",v)
+
+}
+
+function setTime(){
+
+let v=document.getElementById("time").value
+client.publish("garden/time",v)
+
+}
+
+function auto(){
+client.publish("garden/mode","auto")
+}
+
+function manual(){
+client.publish("garden/mode","manual")
+}
+
+function pumpOn(){
+client.publish("garden/pump","on")
+}
+
+function pumpOff(){
+client.publish("garden/pump","off")
+}
+
+</script>
+
+</body>
+
+</html>
